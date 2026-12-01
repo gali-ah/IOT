@@ -23,3 +23,25 @@ Este repositorio concentra la implementación incremental de un **Nodo de Teleme
 3. **Fase 3 (Telemetría segura en AWS IoT Core con mTLS):** Escalamiento hacia infraestructura cloud mediante MQTT v3.1.1 sobre TLS 1.2 (puerto `8883`), empleando autenticación mutua con certificados X.509, políticas de mínimos privilegios y sincronización horaria NTP.
 
 ---
+## 2. Archivos
+
+La estructura del repositorio está organizada por laboratorio para facilitar su despliegue y replicación:
+
+text
+├── fase1_coap/
+│   └── servidor_coap_esp32.ino        # Servidor CoAP sobre UDP (rutas /sensor y /led)
+├── fase2_api_rest/
+│   └── api_rest_esp32.ino             # Servidor HTTP RESTful con ArduinoJson e historial en RAM
+├── fase3_aws_iot_core/
+│   ├── aws_iot_mtls_dht22.ino         # Cliente MQTT seguro con mTLS, NTP y sensor DHT22
+│   ├── credenciales.h.example         # Plantilla de configuración Wi-Fi, Endpoint y Thing Name
+│   └── certificados.h.example         # Plantilla para CA Raíz, Certificado X.509 y Clave Privada
+├── docs/
+│   └── evidencias/                    # Carpeta destinada a capturas de pruebas y diagramas
+├── .gitignore                         # Excluye credenciales.h y certificados.h reales por seguridad
+└── README.md                          # Documentación técnica integral del proyecto
+
+
+> *Nota de seguridad:* Por buenas prácticas de ciberseguridad, los archivos reales credenciales.h y certificados.h (que contienen la clave privada RSA *-private.pem.key) están excluidos mediante .gitignore. Para compilar la Fase 3, renombra los archivos .example quitando dicha extensión e inserta tus propias credenciales.
+
+---
