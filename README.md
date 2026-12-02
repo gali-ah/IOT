@@ -45,3 +45,22 @@ text
 > *Nota de seguridad:* Por buenas prácticas de ciberseguridad, los archivos reales credenciales.h y certificados.h (que contienen la clave privada RSA *-private.pem.key) están excluidos mediante .gitignore. Para compilar la Fase 3, renombra los archivos .example quitando dicha extensión e inserta tus propias credenciales.
 
 ---
+
+## 3. Materiales
+
+### Hardware
+* *1x Microcontrolador ESP32 DevKit V1* (Arquitectura Xtensa Dual-Core 32-bit, Wi-Fi 802.11 b/g/n 2.4 GHz, coprocesador criptográfico por hardware).
+* *1x Sensor digital de temperatura y humedad DHT22* (o compatible DHT11/DHT22 en GPIO 15).
+* *1x Potenciómetro lineal de $10\text{ k}\Omega$* (conectado al ADC1 en GPIO 34 para simular porcentaje de luminosidad).
+* *1x Actuador LED* (LED integrado de la placa en GPIO 2 o LED externo con resistencia limitadora de $220\ \Omega$).
+* *1x Protoboard y cables jumper Dupont* (macho-macho y macho-hembra).
+* *1x Cable Micro-USB / USB-C* de datos para programación y monitoreo serie.
+
+### Software y Servicios Cloud
+* *Arduino IDE v2.x* con el paquete de placas esp32 by Espressif Systems.
+* *Librerías de Arduino:*
+  * CoAP simple library (coap-simple.h)
+  * ArduinoJson v7.x (ArduinoJson.h)
+  * DHT sensor library by Adafruit + Adafruit Unified Sensor
+  * PubSubClient by Nick O'Leary (PubSubClient.h)
+* *Clientes de prueba:* Cliente CoAP (Copper / aiocoap / libcoap), Postman / curl / Navegador Web, y Consola de *AWS IoT Core* (Cliente de pruebas MQTT).
