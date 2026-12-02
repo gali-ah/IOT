@@ -140,3 +140,52 @@ text
 * *Telemetría enriquecida (publicarTelemetria):* Construye un objeto JSON con métricas ambientales (temperatura_c, humedad_pct) y de diagnóstico del nodo (rssi_dbm, heap_libre, estado del led y contador secuencial).
 
 ---
+## 8. Procedimiento de Pruebas con Evidencias
+
+1. *Pruebas Fase 1 (CoAP):*
+   * Cargar servidor_coap_esp32.ino y obtener la IP local desde el Monitor Serie.
+   * Ejecutar petición GET coap://<IP_ESP32>:5683/sensor verificando recepción de código 2.05 Content y latencia inferior a $20\text{ ms}$.
+   * Enviar peticiones POST coap://<IP_ESP32>:5683/led con payload ON y OFF, comprobando el encendido/apagado físico del LED integrado en GPIO 2.
+2. *Pruebas Fase 2 (API REST):*
+   * Consultar GET http://<IP_ESP32>/api para listar el catálogo de rutas disponibles.
+   * Consumir GET http://<IP_ESP32>/api/sensores y GET http://<IP_ESP32>/api/historial desde navegador/Postman verificando cabecera Content-Type: application/json y código 200 OK.
+   * Enviar POST http://<IP_ESP32>/api/led con cuerpo {"led": true} (200 OK) y probar un JSON mal formado para validar la respuesta 400 Bad Request.
+3. *Pruebas Fase 3 (AWS IoT Core):*
+   * Verificar en el Monitor Serie la sincronización NTP exitosa y el mensaje ¡Conexión mTLS establecida!.
+   * En el *Cliente de pruebas MQTT* de AWS, suscribirse a esp32/ESP32_Nodo_01/telemetria y verificar la llegada de tramas JSON cada $10\text{ s}$.
+   * Publicar el mensaje plano ON y posteriormente OFF en el tópico esp32/ESP32_Nodo_01/comandos, verificando la actuación inmediata sobre el LED del ESP32.
+
+> (Nota: Las capturas de pantalla de cada prueba se encuentran documentadas en la carpeta /docs/evidencias/ y anexadas en el reporte técnico).
+
+---
+
+## 9. Solución de Problemas Frecuentes
+
+| Problema Detectado | Causa Raíz | Solución Implementada |
+| :--- | :--- | :--- |
+| *Error rc = -2 al conectar a AWS IoT Core* | Reloj interno del ESP32 sin sincronizar (año 1970) o bloqueo del puerto UDP 123 (NTP). | Se implementó sincronizarHora() con reintentos contra pool.ntp.org y time.google.com antes de iniciar TLS. |
+| *Fallo al publicar telemetría JSON en MQTT* | El búfer por defecto de PubSubClient ($256\text{ bytes}$) es insuficiente para encabezados + payload JSON largo. | Se amplió explícitamente mediante clienteMQTT.setBufferSize(512). |
+| *Comparación fallida de comandos en CoAP (POST /led)* | El arreglo packet.payload recibido por UDP carece de carácter nulo de terminación (\0). | Se copió el payload a un búfer de tamaño payloadlen + 1 asignando cmd[packet.payloadlen] = '\0'. |
+| *Lecturas NaN en el sensor DHT22* | Consultas consecutivas demasiado rápidas o discrepancia en la macro TIPO_DHT (DHT11 vs DHT22). | Se validó isnan() antes de serializar/publicar, devolviendo HTTP 503 en REST y omitiendo envíos corruptos en MQTT. |
+| *El ESP32 no detecta la red Wi-Fi* | Uso de un punto de acceso configurado exclusivamente en banda de $5\text{ GHz}$. | Se configuró el router/hotspot en banda de $2.4\text{ GHz}$. |
+
+---
+
+## 10. Preguntas de Análisis
+
+1. *¿Por qué CoAP resulta superior a HTTP/REST en nodos alimentados por batería, pero presenta limitaciones al integrarse directamente con navegadores web?*  
+   Porque CoAP opera sobre UDP con un encabezado fijo de $4\text{ bytes}$, reduciendo drásticamente el tiempo de radio encendido (duty cycle) y la memoria RAM requerida. Sin embargo, los navegadores web modernos solo implementan nativamente pilas HTTP/HTTPS sobre TCP, por lo que consumir CoAP desde la web exige un proxy traductor HTTP-CoAP.
+2. *¿Qué vulnerabilidades críticas presentan las Fases 1 y 2 frente a la Fase 3 cuando el nodo opera fuera de una red local aislada?*  
+   Tanto CoAP (sin DTLS) como la API REST (HTTP plano) transmiten datos y comandos en texto claro sin autenticación de origen, exponiendo el sistema a ataques de sniffing (lectura de sensores), spoofing (inyección de datos falsos) y Man-in-the-Middle. La Fase 3 mitiga esto mediante cifrado simétrico AES negociado sobre TLS 1.2 y autenticación criptográfica mutua con certificados X.509.
+3. *¿Cómo impacta la serialización JSON y el cifrado TLS en los recursos de memoria del ESP32?*  
+   Como se observa en la métrica heap_libre reportada por el propio nodo, habilitar WiFiClientSecure con TLS 1.2 consume decenas de kilobytes de RAM para los contextos criptográficos y certificados X.509, mientras que CoAP sobre UDP mantiene casi intacta la memoria dinámica disponible.
+
+---
+
+## 11. Trabajos de Mejora Propuestos
+
+1. *Persistencia en Memoria No Volátil (NVS) y *Store-and-Forward en LittleFS:** Integrar la librería Preferences.h para conservar el historial de lecturas y el estado del actuador ante cortes de energía, así como una cola circular en sistema de archivos flash (LittleFS) para almacenar telemetría durante caídas de Wi-Fi y retransmitirla al reconectar.
+2. *Sincronización de Estado mediante AWS IoT Device Shadow:* Migrar el control del actuador LED desde un tópico simple (comandos) hacia los tópicos reservados $aws/things/<THING_NAME>/shadow/update, garantizando que si el ESP32 pierde conexión mientras se solicita un cambio desde la nube, aplique el estado deseado (desired) automáticamente al reconectarse.
+3. *Seguridad en Capa Local (DTLS y CORS/HTTPS):* Habilitar Datagram Transport Layer Security (DTLS) en CoAP y agregar cabeceras CORS (Access-Control-Allow-Origin) junto con autenticación por API Key en la API REST para permitir el consumo seguro desde tableros web externos.
+
+---
