@@ -189,3 +189,23 @@ text
 3. *Seguridad en Capa Local (DTLS y CORS/HTTPS):* Habilitar Datagram Transport Layer Security (DTLS) en CoAP y agregar cabeceras CORS (Access-Control-Allow-Origin) junto con autenticación por API Key en la API REST para permitir el consumo seguro desde tableros web externos.
 
 ---
+
+## 12. Conclusiones
+
+La integración progresiva de CoAP, una API REST y AWS IoT Core sobre una misma plataforma ESP32 demuestra que el diseño de soluciones IoT efectivas exige equilibrar eficiencia energética, interoperabilidad y seguridad según el contexto de despliegue.
+
+* *Conclusión 1:* El desarrollo de las tres fases permitió comprobar en la práctica cómo cada capa de red impacta directamente en los recursos del microcontrolador; mientras CoAP maximiza la velocidad en redes locales mediante tramas mínimas sobre UDP, AWS IoT Core evidencia que la seguridad real en Internet exige mecanismos robustos como mTLS y certificados X.509.
+* *Conclusión 2:* Implementar una API REST directamente en el ESP32 con monitoreo de memoria (heap_libre), intensidad de señal (rssi_dbm) e historial en RAM transforma un sensor básico en un nodo diagnosticable, aunque deja claro que exponer endpoints sin cifrado fuera de una red controlada representa un riesgo crítico.
+* *Conclusión 3:* La evolución del proyecto desde el control local de un LED por UDP hasta la recepción de comandos autenticados desde la nube refleja el ciclo real de ingeniería IoT, demostrando que un mismo hardware puede adaptarse a arquitecturas híbridas tolerantes a fallos.
+* *Asael Manuel Otero Reyes:* Contrastar el tamaño de las tramas y la sobrecarga de protocolos permitió dimensionar el impacto real de las cabeceras HTTP y del handshake TLS 1.2 sobre un sistema embebido, confirmando que la selección tecnológica debe responder siempre a las restricciones de ancho de banda y exposición de cada escenario.
+* *Conclusión 4:* La configuración de certificados X.509, políticas de mínimos privilegios y sincronización horaria NTP en AWS IoT Core evidenció la importancia de incorporar la seguridad desde el diseño del firmware para construir nodos confiables, autenticados y listos para producción.
+
+---
+
+## 13. Referencias
+
+1. Z. Shelby, K. Hartke, and C. Bormann, "The Constrained Application Protocol (CoAP)," Internet Engineering Task Force (IETF), RFC 7252, Jun. 2014. [Online]. Available: https://www.rfc-editor.org/rfc/rfc7252
+2. Espressif Systems, ESP32 Series Datasheet, Version 4.3, Shanghai, China: Espressif Systems, 2023. [Online]. Available: https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf
+3. Amazon Web Services, AWS IoT Core Developer Guide: Security and X.509 Client Certificates, Seattle, WA, USA: AWS Documentation, 2024. [Online]. Available: https://docs.aws.amazon.com/iot/latest/developerguide/security.html
+4. OASIS Standard, "MQTT Version 3.1.1," Organization for the Advancement of Structured Information Standards (OASIS), Oct. 2014. [Online]. Available: http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html
+5. L. Atzori, A. Iera, and G. Morabito, "The Internet of Things: A survey," Computer Networks, vol. 54, no. 15, pp. 2787–2805, Oct. 2010, doi: 10.1016/j.comnet.2010.05.010.
